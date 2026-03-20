@@ -4,20 +4,20 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Copy package files first for better layer caching
-COPY package.json yarn.lock ./
+COPY package.json package-lock.json ./
 
-# Install dependencies
-RUN yarn install --frozen-lockfile --network-timeout 600000
+# Install dependencies using npm (repo has package-lock.json, not yarn.lock)
+RUN npm ci --legacy-peer-deps
 
 # Copy source code
 COPY . .
 
 # Build production bundle
-# REACT_APP_BACKEND_URL will be injected at build time by DigitalOcean
+# REACT_APP_BACKEND_URL injected at build time by DigitalOcean
 ARG REACT_APP_BACKEND_URL
 ENV REACT_APP_BACKEND_URL=$REACT_APP_BACKEND_URL
 
-RUN yarn build
+RUN npm run build
 
 # ---- Stage 2: Serve ----
 FROM nginx:alpine
