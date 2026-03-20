@@ -19,7 +19,12 @@ import {
   AlertTriangle,
   Shield,
   FileText,
-  History
+  History,
+  CalendarDays,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Gift,
+  ChevronRight
 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -86,6 +91,10 @@ const MemberDetail = () => {
     }
   };
 
+  const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' });
+  const todayData = member.today_summary;
+  const hasTodayActivity = todayData && (todayData.total_due > 0 || todayData.total_receive > 0);
+
   return (
     <DashboardLayout>
       <div className="max-w-5xl mx-auto space-y-6">
@@ -118,6 +127,152 @@ const MemberDetail = () => {
             </div>
           </div>
         </div>
+
+        {/* ====== TODAY SUMMARY ====== */}
+        <Card className={`border-2 ${
+          hasTodayActivity
+            ? todayData.net >= 0 ? 'border-emerald-300 bg-emerald-50/40' : 'border-red-300 bg-red-50/40'
+            : 'border-slate-200'
+        }`}>
+          <CardHeader className="pb-3">
+            <CardTitle className="font-heading text-lg flex items-center gap-2">
+              <CalendarDays className={`h-5 w-5 ${hasTodayActivity ? (todayData.net >= 0 ? 'text-emerald-600' : 'text-red-500') : 'text-slate-400'}`} />
+              Hôm nay — {today}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!hasTodayActivity ? (
+              <p className="text-slate-500 text-sm text-center py-2">Không có phát sinh hôm nay</p>
+            ) : (
+              <>
+                {/* Tổng hôm nay */}
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="p-3 bg-white rounded-lg border border-red-100 text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <ArrowDownCircle className="h-4 w-4 text-red-500" />
+                      <span className="text-xs font-semibold text-slate-500 uppercase">Cần đóng</span>
+                    </div>
+                    <p className="text-xl font-mono font-bold text-red-600">{formatVND(todayData.total_due)}</p>
+                  </div>
+                  <div className="p-3 bg-white rounded-lg border border-emerald-100 text-center">
+                    <div className="flex items-center justify-center gap-1 mb-1">
+                      <ArrowUpCircle className="h-4 w-4 text-emerald-500" />
+                      <span className="text-xs font-semibold text-slate-500 uppercase">Được nhận</span>
+                    </div>
+                    <p className="text-xl font-mono font-bold text-emerald-600">{formatVND(todayData.total_receive)}</p>
+                  </div>
+                </div>
+
+                {/* Breakdown từng dây */}
+                <div className="space-y-2">
+                  {todayData.details.map((d, i) => (
+                    <div key={i} className={`flex items-center justify-between p-3 rounded-lg border ${
+                      d.type === 'receive' ? 'bg-emerald-50 border-emerald-200' :
+                      d.status === 'paid' ? 'bg-slate-50 border-slate-200' : 'bg-red-50 border-red-200'
+                    }`}>
+                      <div>
+                        <p className="font-medium text-sm text-slate-900">{d.hui_group_name}</p>
+                        <p className="text-xs text-slate-500">Kỳ {d.cycle_number} · Mã: <span className="font-mono">{d.payment_code}</span></p>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-mono font-bold text-sm ${
+                          d.type === 'receive' ? 'text-emerald-700' : 'text-red-600'
+                        }`}>
+                          {d.type === 'receive' ? '+ ' : '- '}{formatVND(d.amount)}
+                        </p>
+                        <Badge className={`text-xs ${
+                          d.type === 'receive' ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
+                          d.status === 'paid' ? 'bg-slate-100 text-slate-600 border-slate-200' : 'bg-red-100 text-red-700 border-red-200'
+                        }`}>
+                          {d.type === 'receive' ? 'Nhận tiền' : d.status === 'paid' ? '✓ Đã đóng' : 'Chưa đóng'}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Net */}
+                {(todayData.total_due > 0 && todayData.total_receive > 0) && (
+                  <div className="mt-3 pt-3 border-t border-dashed border-slate-300 flex justify-between">
+                    <span className="text-sm text-slate-600 font-medium">Chênh lệch hôm nay</span>
+                    <span className={`font-mono font-bold ${
+                      todayData.net >= 0 ? 'text-emerald-600' : 'text-red-600'
+                    }`}>
+                      {todayData.net >= 0 ? '+' : ''}{formatVND(todayData.net)}
+                    </span>
+                  </div>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* ====== NEXT PAYOUT + UPCOMING ====== */}
+        {(member.next_payout || (member.upcoming_payments && member.upcoming_payments.length > 0)) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Kỳ hốt tiếp theo */}
+            {member.next_payout && (
+              <Card className="border-2 border-amber-300 bg-amber-50/40">
+                <CardHeader className="pb-2">
+                  <CardTitle className="font-heading text-base flex items-center gap-2 text-amber-800">
+                    <Gift className="h-5 w-5" /> Kỳ hốt tiếp theo
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-2xl font-mono font-bold text-amber-700 mb-1">
+                    {formatVND(member.next_payout.estimated_amount)}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {member.next_payout.hui_group_name} · Kỳ {member.next_payout.cycle_number}
+                  </p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    📅 {formatDate(member.next_payout.due_date)}
+                    {member.next_payout.days_until !== null && (
+                      <span className={`ml-2 font-semibold ${
+                        member.next_payout.days_until <= 7 ? 'text-amber-600' : 'text-slate-500'
+                      }`}>
+                        (Còn {member.next_payout.days_until} ngày)
+                      </span>
+                    )}
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* 5 kỳ sắp tới */}
+            {member.upcoming_payments && member.upcoming_payments.length > 0 && (
+              <Card className="border-slate-200">
+                <CardHeader className="pb-2">
+                  <CardTitle className="font-heading text-base flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-sky-500" /> Kỳ đóng sắp tới
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {member.upcoming_payments.map((p, i) => (
+                      <div key={i} className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-slate-800">{p.hui_group_name}</p>
+                          <p className="text-xs text-slate-500">Kỳ {p.cycle_number} · {formatDate(p.due_date)}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-mono font-bold text-red-600">{formatVND(p.amount)}</p>
+                          {p.days_until !== null && (
+                            <p className={`text-xs font-semibold ${
+                              p.days_until <= 3 ? 'text-red-500' : p.days_until <= 7 ? 'text-amber-500' : 'text-slate-400'
+                            }`}>
+                              {p.days_until === 0 ? 'Hôm nay' : `Còn ${p.days_until} ngày`}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {/* Info Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
