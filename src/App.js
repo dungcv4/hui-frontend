@@ -24,6 +24,7 @@ import BillManagement from './pages/BillManagement';
 import PayoutManagement from './pages/PayoutManagement';
 import DebtManagement from './pages/DebtManagement';
 import OwnerManagement from './pages/admin/OwnerManagement';
+import AdminLogin from './pages/admin/AdminLogin';
 
 // Customer Portal Pages
 import CustomerLogin from './pages/customer/CustomerLogin';
@@ -71,7 +72,7 @@ const AdminRoute = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   if (user?.role !== 'system_admin') {
@@ -287,6 +288,14 @@ function AppRoutes() {
 
       {/* Default route */}
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+      {/* Admin Login */}
+      <Route
+        path="/admin/login"
+        element={
+          <AdminLogin />
+        }
+      />
 
       {/* Admin Route */}
       <Route

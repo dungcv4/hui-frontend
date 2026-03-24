@@ -109,11 +109,9 @@ const Login = () => {
               </Button>
             </form>
 
-            <div className="mt-4 p-3 bg-sky-50 rounded-lg border border-sky-200">
-              <p className="text-xs text-sky-900 font-medium mb-1">Demo Account:</p>
-              <p className="text-xs text-sky-700">
-                SĐT: <span className="font-mono">0987654321</span><br />
-                Password: <span className="font-mono">123456</span>
+            <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
+              <p className="text-xs text-slate-600">
+                Đăng nhập bằng số điện thoại và mật khẩu được cấp bởi chủ hụi.
               </p>
             </div>
           </CardContent>
