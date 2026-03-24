@@ -30,12 +30,13 @@ api.interceptors.response.use(
   (error) => {
     // Only redirect on 401 if not already on login page and not during initial auth check
     if (error.response?.status === 401) {
-      const isOnLoginPage = window.location.pathname === '/login';
+      const isOnLoginPage = window.location.pathname === '/login' || window.location.pathname === '/admin/login';
       const isAuthMeCall = error.config?.url?.includes('/auth/me');
       const isCustomerPath = window.location.pathname.startsWith('/customer');
+      const isAdminPath = window.location.pathname.startsWith('/admin');
 
-      // Don't auto-redirect if we're checking auth status or on customer portal
-      if (!isOnLoginPage && !isAuthMeCall && !isCustomerPath) {
+      // Don't auto-redirect if we're checking auth status or on customer/admin portal
+      if (!isOnLoginPage && !isAuthMeCall && !isCustomerPath && !isAdminPath) {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         window.location.href = '/login';
